@@ -1,18 +1,13 @@
 # CLAUDE.md — ioBroker.parcelapp
 
-> Gemeinsame ioBroker-Wissensbasis: `../CLAUDE.md` (lokal, nicht im Git). Standards dort, Projekt-Spezifisches hier.
-
 ## Projekt
 
 **ioBroker Parcel Tracking Adapter** — Paketverfolgung über [parcel.app](https://parcelapp.net) API. Alle Carrier die parcel.app unterstützt, ein API-Key (Premium).
 
-- **Version + Changelog:** aktuelle Version in `io-package.json`; interne Entwicklungsgeschichte samt Belegen in `.claude/dev-history.md` (lokal, nicht geladen). Nutzer-Changelog: `README.md` + `io-package.json` news.
 - **GitHub:** https://github.com/krobipd/ioBroker.parcelapp
 - **npm:** https://www.npmjs.com/package/iobroker.parcelapp
 - **Repository PR:** ioBroker/ioBroker.repositories#5667 (MERGED 2026-05-10) — im Latest- und Stable-Repo
 - **Runtime-Deps:** nur `@iobroker/adapter-core` (HTTPS über Node.js built-in)
-- **Test-Setup:** vitest 5 (`src/**/*.test.ts`, globals), Paket-Tests über mocha/`@iobroker/testing` getrennt
-- **`@types/node` + `@tsconfig/nodeXX` an `engines.node`-Min gekoppelt** (`>=22`); Dependabot ignoriert Major-Bumps.
 
 ## API
 
@@ -34,16 +29,12 @@ src/lib/package-id.ts    → reine Id-Regel ohne adapter-core: sanitize, identit
 src/lib/state-manager.ts → Broker-Arbeit: Objekte per extendObject, Kennungs-Besitz (idOwner, presentKeys, storedIdentity), loadExisting, lastUpdated über tracksChange + notChanged, refreshDerived, Cleanup
 src/lib/delivery-view.ts → reine Darstellung: Datumsparser (parseDateParts + Gründe), Tagesbereich, Ereignisdatum (15 App-Sprachen), Fenster, Schätzung, Gesamtfenster
 src/lib/device-icons.ts  → Carrier-Piktogramme: Karte `carrier_code` → Datei in `admin/icons/`, Inline-URI, Cache je Datei
-src/lib/native-key-migration.ts → Flotten-Master (byte-gleich, samt Test): nullt verwaiste native-Schlüssel beim Start
 src/lib/i18n.ts          → tName/tText/statusLabel/packageName/KNOWN_STATUS_CODES (Schlüssel aus admin/i18n/en.json)
 test/inventory.js        → Objekt-Inventar aus Fixtures (Herkunft im Kopf) + Werte-Prüfungen; ⚠️ vorher `npm run build`
 test/self-explaining.json → Beschreibungs-Entscheidung für D08 und den desc-Test — nie eine zweite Liste
-docs/en/ + docs/de/      → Nutzerdoku (README/scripting/faq), nicht im npm-Paket
 ```
 
 ## Design-Entscheidungen
-
-_Jede Entscheidung steht hier als Regel-Satz; Beleg, Messung und Verlauf stehen in `.claude/dev-history.md`._
 
 1. **Polling mit Guard** — `isPolling` + 60-s-Abstand; die Mitternachts-Auffrischung nimmt denselben Riegel.
 2. **autoRemoveDelivered** — true: API `active` + Filter Status 0; false: API `recent`, zugestellte bleiben.
@@ -58,7 +49,7 @@ _Jede Entscheidung steht hier als Regel-Satz; Beleg, Messung und Verlauf stehen 
 11. **Mitternachts-Auffrischung** — Timer auf lokale 00:00:05 rechnet Schätzung und Summe aus dem letzten Poll neu, ohne GET, Pakete mit gescheitertem Schreibvorgang ausgelassen.
 12. **Strikter Status-Parser** — ein String muss eine ganze Zahl sein, sonst −1 (nie „0abc" = zugestellt); eine Zahl wird abgeschnitten; `statusCode.common.states` als reine Strings (React #31).
 13. **Sprache** — alles über adapter-core `I18n` (Systemsprache, Fallback en); Sprachwechsel wirkt auf Werte nach Neustart.
-14. **`supportedMessages` ist als GANZES verboten** — `correctInstanceObject()` löscht den Schlüssel (nie `{stopInstance:false}`); verwaiste `native`-Schlüssel (`filterMode`, `language`) nullt der Flotten-Helfer `native-key-migration.ts` (`{ drop }`, Master-Kopie byte-gleich), keine eigene Bereinigung daneben.
+14. **Verwaiste `native`-Schlüssel** (`filterMode`, `language`) nullt der Flotten-Helfer `native-key-migration.ts` (`{ drop }`), keine eigene Bereinigung daneben.
 15. **Objekt-Schreibvorgang nie hinter der Bedingung des Wertes** — `ensureStateObject()` läuft bedingungslos, nur der Wert von `lastUpdated` hat eine Bedingung.
 16. **Objekt-Texte erreichen bestehende Anlagen** — `extendObject` statt `setObjectNotExists`, `refreshManifestObjects()` mit ausgeschriebenen Kennungen.
 17. **`common.desc` = Erklärung, sonst leer** — Entscheidung gehört D08 über `test/self-explaining.json`.
@@ -82,4 +73,3 @@ Drei Ebenen: **vitest** (`src/**/*.test.ts`) · **Paket-Prüfung** (mocha, `@iob
 - **vitest 5: `clearMocks` ist Vorgabe `true`** — bewusst nicht festgenagelt, die Nadeltabelle sichert ab.
 - **Die Uhr steht** (`FIXED_NOW`, Mitte Juni) — wer `lastUpdated` testet, stellt sie bewusst vor.
 - **`parcel-client.test.ts` ohne Keep-Alive**; Zeitgrenzen und Timer injizierbar; kein Unit-Test geht ins echte Netz.
-- **prettier-sauber halten** — Ausschlüsse nur `build/`, `io-package.json`, `.github/dependabot.yml`.
